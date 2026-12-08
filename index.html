@@ -261,6 +261,7 @@
         <h2>2. Style Specialization Index</h2>
         <p class="desc">
           Weighted score from <strong>-100</strong> (pure technical/precision sports) to <strong>+100</strong> (pure physical/endurance sports).
+          Baseline average across all medal-winning countries in this filter: <strong id="avgSpecIndexLabel">0.0</strong> (dashed line).
         </p>
         <div id="specBarChart" style="height: 440px;"></div>
       </div>
@@ -282,7 +283,7 @@
         3 = Hybrid Technical + Physical (Gymnastics, Basketball, Judo, Football, etc.);
         4 = Power / Endurance + Form (Swimming, Wrestling, Boxing, Cycling, Canoeing, Alpine/Speed Skating, etc.);
         5 = Pure Physical Output (Athletics, Rowing, Weightlifting, Cross-Country Skiing, Triathlon).<br />
-        <strong>Baseline Average:</strong> Calculated as the mean tier share (%) across all countries with medals in the active Season and Era filter, staying fixed regardless of which countries are selected.<br />
+        <strong>Baseline Average:</strong> Calculated as the mean tier share (%) and mean Specialization Index across all countries with medals in the active Season and Era filter, staying fixed regardless of which countries are selected.<br />
         <strong>Real-World Application:</strong> National Olympic Committees with limited budgets often target precision, weight-class, or niche skill events where focused coaching pipelines can yield medals without matching the massive infrastructure of athletics or swimming.
       </p>
     </details>
@@ -386,17 +387,25 @@
       return agg;
     }
 
-    function computeFixedTierAverages(allFilteredAgg) {
+    function computeFixedBaselines(allFilteredAgg) {
       // Fixed baseline across all countries that have medals in the active Season & Era
       const qualifying = Object.values(allFilteredAgg).filter(c => c.medals > 0);
       const avgs = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-      if (!qualifying.length) return avgs;
+      let avgSpecIndex = 0;
+
+      if (!qualifying.length) {
+        return { tierAvgs: avgs, avgSpecIndex: 0 };
+      }
 
       [1, 2, 3, 4, 5].forEach(t => {
         const sumShare = qualifying.reduce((acc, c) => acc + c.tierShare[t], 0);
         avgs[t] = sumShare / qualifying.length;
       });
-      return avgs;
+
+      const sumSpec = qualifying.reduce((acc, c) => acc + c.specIndex, 0);
+      avgSpecIndex = +(sumSpec / qualifying.length).toFixed(1);
+
+      return { tierAvgs: avgs, avgSpecIndex };
     }
 
     function syncSelectionToTopN() {
@@ -502,7 +511,7 @@
     function renderAll() {
       const filtered = getFilteredRecords();
       const allAgg = buildCountryAggregates(filtered);
-      const fixedTierAverages = computeFixedTierAverages(allAgg);
+      const { tierAvgs: fixedTierAverages, avgSpecIndex } = computeFixedBaselines(allAgg);
       const metricMode = document.getElementById("metricMode").value;
 
       // Ensure every selected country has an entry even if 0 medals in current filter
@@ -527,9 +536,11 @@
       }
 
       const focusDisplay = selectedCountry || "None";
+      const avgSign = avgSpecIndex > 0 ? "+" : "";
       document.getElementById("selectedCountryLabel").textContent = focusDisplay;
       document.getElementById("countryTrendTitle").textContent = focusDisplay;
       document.getElementById("countryTrendDesc").textContent = focusDisplay;
+      document.getElementById("avgSpecIndexLabel").textContent = `${avgSign}${avgSpecIndex.toFixed(1)}`;
 
       populateCountryDropdown();
       renderChips(orderedCountries.map(c => c.country));
@@ -631,7 +642,7 @@
         }
       });
 
-      // Visual 2: Diverging Specialization Bar Chart
+      // Visual 2: Diverging Specialization Bar Chart with vertical average line
       const barCountries = [...orderedCountries].reverse();
       Plotly.newPlot("specBarChart", [{
         type: "bar",
@@ -639,12 +650,45 @@
         y: barCountries.map(c => c.country),
         x: barCountries.map(c => c.specIndex),
         marker: {
-          color: barCountries.map(c => c.specIndex < 0 ? "#0d9488" : "#2563eb")
+          color: barCountries.map(c => c.specIndex < avgSpecIndex ? "#0d9488" : "#2563eb")
         },
-        hovertemplate: "<b>%{y}</b><br>Specialization Index: %{x}<extra></extra>"
+        customdata: barCountries.map(c => {
+          const delta = +(c.specIndex - avgSpecIndex).toFixed(1);
+          return `${delta > 0 ? "+" : ""}${delta}`;
+        }),
+        hovertemplate:
+          "<b>%{y}</b><br>" +
+          "Specialization Index: %{x}<br>" +
+          "Vs. Baseline Avg (" + avgSign + avgSpecIndex.toFixed(1) + "): %{customdata} pts<extra></extra>"
       }], {
-        margin: { l: 120, r: 24, t: 16, b: 45 },
-        xaxis: { title: "← Technical (-100)   |   Physical (+100) →", zeroline: true, zerolinewidth: 2 }
+        margin: { l: 120, r: 24, t: 28, b: 45 },
+        xaxis: { title: "← Technical (-100)   |   Physical (+100) →", zeroline: true, zerolinewidth: 1, zerolinecolor: "#cbd5e1" },
+        shapes: [
+          {
+            type: "line",
+            x0: avgSpecIndex,
+            x1: avgSpecIndex,
+            y0: 0,
+            y1: 1,
+            yref: "paper",
+            line: {
+              color: "#dc2626",
+              width: 2,
+              dash: "dash"
+            }
+          }
+        ],
+        annotations: [
+          {
+            x: avgSpecIndex,
+            y: 1.02,
+            yref: "paper",
+            text: `Avg: ${avgSign}${avgSpecIndex.toFixed(1)}`,
+            showarrow: false,
+            font: { size: 11, color: "#dc2626", weight: "bold" },
+            bgcolor: "rgba(255,255,255,0.85)"
+          }
+        ]
       }, { responsive: true });
 
       document.getElementById("specBarChart").removeAllListeners?.("plotly_click");
