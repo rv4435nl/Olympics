@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Country Sport Specialization</title>
+  <title>Precision vs. Power: Olympic Specialization (1896–2016)</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     :root {
@@ -12,281 +12,354 @@
       --text: #0f172a;
       --muted: #475569;
       --border: #e2e8f0;
+      --accent: #1d4ed8;
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
     }
-
     .container {
-      max-width: 1200px;
+      max-width: 1280px;
       margin: 0 auto;
+      padding: 24px 20px 48px;
     }
-
     header {
-      margin-bottom: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
     }
-
-    header h1 {
-      margin: 0 0 6px;
-      font-size: 1.65rem;
+    h1 { margin: 0 0 6px; font-size: 1.65rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.98rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
     }
-
-    header p {
-      margin: 0;
+    .control-group { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    select {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+    .selected-badge {
+      margin-left: auto;
+      font-size: 0.9rem;
       color: var(--muted);
-      font-size: 0.95rem;
     }
-
+    .selected-badge strong { color: var(--accent); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 18px 20px;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 18px;
     }
-
-    .chart-box {
-      width: 100%;
-      min-height: 520px;
+    .card h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    .card p.desc { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
     }
-
-    #specialization-stacked-bar {
-      min-height: 780px;
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .selected-badge { margin-left: 0; }
     }
-
-    .status {
-      padding: 14px 16px;
-      border-radius: 8px;
-      background: #fff7ed;
-      border: 1px solid #fed7aa;
-      color: #9a3412;
-      font-size: 0.92rem;
-      display: none;
-      margin-bottom: 20px;
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
     }
+    summary { font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Country Sport Specialization Analysis</h1>
-      <p>Comparing technical-leaning (Tier 1) vs. physical-leaning (Tier 5) sport profiles across countries.</p>
+      <h1>Precision vs. Power: How Nations Win at the Olympics</h1>
+      <p class="subtitle">
+        Sports are grouped left-to-right from <strong>1 (Technical / Precision)</strong> to <strong>5 (Physical / Endurance)</strong>.
+        Team medals are deduplicated to one medal per event, and discontinued/niche sports are excluded.
+      </p>
     </header>
 
-    <div id="status-banner" class="status"></div>
+    <div class="controls">
+      <div class="control-group">
+        <label for="seasonFilter">Season</label>
+        <select id="seasonFilter">
+          <option value="All">All Seasons</option>
+          <option value="Summer">Summer</option>
+          <option value="Winter">Winter</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="eraFilter">Historical Era</label>
+        <select id="eraFilter">
+          <option value="All">All Years (1896–2016)</option>
+          <option value="Early (1896-1948)">Early Era (1896–1948)</option>
+          <option value="Cold War (1952-1991)">Cold War Era (1952–1991)</option>
+          <option value="Modern (1992-2016)">Modern Era (1992–2016)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="metricMode">Heatmap Cell Metric</label>
+        <select id="metricMode">
+          <option value="share">% of Country's Medals</option>
+          <option value="count">Medal Count</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="topNFilter">Top Countries Shown</label>
+        <select id="topNFilter">
+          <option value="15">Top 15</option>
+          <option value="20" selected>Top 20</option>
+          <option value="25">Top 25</option>
+        </select>
+      </div>
+      <div class="selected-badge">
+        Focused Country: <strong id="selectedCountryLabel">China</strong> (click a row or bar to switch)
+      </div>
+    </div>
 
-    <!-- Graph 1: 100% Stacked Horizontal Bar Chart by Category (1 -> 5) -->
-    <section class="card">
-      <div id="specialization-stacked-bar" class="chart-box"></div>
-    </section>
+    <div class="card">
+      <h2>1. Country × Sport Tier Heatmap (Technical → Physical)</h2>
+      <p class="desc">
+        Columns group sports from Tier 1 (most technical) to Tier 5 (most physical). In <strong>% of Country's Medals</strong> mode, each country row adds up to 100% of that country's filtered medals.
+        Rows are ordered from more technical-leaning profiles (top) to more physical-leaning profiles (bottom).
+      </p>
+      <div id="heatmapChart" style="height: 540px;"></div>
+    </div>
 
-    <!-- Graph 2 Placeholder -->
-    <section class="card">
-      <div id="chart-2" class="chart-box"></div>
-    </section>
+    <div class="grid-2">
+      <div class="card">
+        <h2>2. Style Specialization Index</h2>
+        <p class="desc">
+          Weighted score from <strong>-100</strong> (pure technical/precision sports) to <strong>+100</strong> (pure physical/endurance sports).
+        </p>
+        <div id="specBarChart" style="height: 440px;"></div>
+      </div>
 
-    <!-- Graph 3 Placeholder -->
-    <section class="card">
-      <div id="chart-3" class="chart-box"></div>
-    </section>
+      <div class="card">
+        <h2>3. Era Shift for <span id="countryTrendTitle">China</span></h2>
+        <p class="desc">
+          How <span id="countryTrendDesc">China</span>'s medal mix across the 1–5 sport tiers shifts across Olympic eras.
+        </p>
+        <div id="eraTrendChart" style="height: 440px;"></div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Methodology & Real-World Takeaway</summary>
+      <p style="margin-top: 10px; color: var(--muted); font-size: 0.92rem;">
+        <strong>Sport Spectrum (1–5):</strong> 1 = Pure Precision (Shooting, Archery, Equestrianism, Golf, Curling);
+        2 = High Skill / Agility (Diving, Table Tennis, Badminton, Fencing, Figure Skating, Sailing, Rhythmic Gymnastics);
+        3 = Hybrid Technical + Physical (Gymnastics, Basketball, Judo, Football, etc.);
+        4 = Power / Endurance + Form (Swimming, Wrestling, Boxing, Cycling, Canoeing, Alpine/Speed Skating, etc.);
+        5 = Pure Physical Output (Athletics, Rowing, Weightlifting, Cross-Country Skiing, Triathlon).<br />
+        <strong>Real-World Application:</strong> National Olympic Committees with limited budgets often target precision, weight-class, or niche skill events where focused coaching pipelines can yield medals without matching the massive infrastructure of athletics or swimming.
+      </p>
+    </details>
   </div>
 
   <script>
-    const DATA_URL = "./olympics_summary.json";
+    const weightMap = { 1: -1.0, 2: -0.5, 3: 0.0, 4: 0.5, 5: 1.0 };
+    const tiers = [
+      { score: 1, label: "[1] Technical / Precision" },
+      { score: 2, label: "[2] High Skill / Agility" },
+      { score: 3, label: "[3] Hybrid Technical + Physical" },
+      { score: 4, label: "[4] Power / Endurance + Form" },
+      { score: 5, label: "[5] Pure Physical Output" }
+    ];
 
-    const CATEGORY_LABELS = {
-      1: "[1] Most Technical",
-      2: "[2] Technical-Leaning",
-      3: "[3] Balanced / Mixed",
-      4: "[4] Physical-Leaning",
-      5: "[5] Most Physical"
-    };
+    let RAW = null;
+    let selectedCountry = "China";
 
-    const CATEGORY_COLORS = {
-      1: "#1d4ed8",
-      2: "#3b82f6",
-      3: "#94a3b8",
-      4: "#f97316",
-      5: "#c2410c"
-    };
+    async function init() {
+      const res = await fetch("olympics_summary.json");
+      RAW = await res.json();
 
-    function showError(message) {
-      const banner = document.getElementById("status-banner");
-      banner.style.display = "block";
-      banner.textContent = message;
-    }
-
-    // Extracts category 1-5 from strings like "[1] Archery" or "1 - Shooting"
-    function parseCategory(label) {
-      if (typeof label === "number" && label >= 1 && label <= 5) return label;
-      const match = String(label || "").match(/^\s*\[?([1-5])\]?/);
-      return match ? Number(match[1]) : null;
-    }
-
-    // Converts common JSON shapes into a unified list of { country, sport, share } items
-    function normalizeRows(rawData) {
-      const rows = [];
-      const source = Array.isArray(rawData)
-        ? rawData
-        : rawData?.rows || rawData?.data || rawData?.records || rawData;
-
-      if (Array.isArray(source)) {
-        for (const item of source) {
-          if (!item || typeof item !== "object") continue;
-          const country = item.country ?? item.Country ?? item.nation ?? item.label;
-          const sport = item.sport ?? item.Sport ?? item.discipline ?? item.category_sport;
-          const rawVal =
-            item.share ?? item.Share ?? item.pct ?? item.percent ?? item.value ?? item.val ?? 0;
-          const share = Number(rawVal);
-
-          if (country && sport && !Number.isNaN(share)) {
-            rows.push({ country: String(country), sport: String(sport), share });
-          }
-        }
-        return rows;
-      }
-
-      // Object keyed by country: { "South Korea": { "[1] Archery": 12.4, ... } }
-      if (source && typeof source === "object") {
-        for (const [country, sportsObj] of Object.entries(source)) {
-          if (!sportsObj || typeof sportsObj !== "object") continue;
-          for (const [sport, val] of Object.entries(sportsObj)) {
-            const share = Number(val);
-            if (!Number.isNaN(share)) {
-              rows.push({ country: String(country), sport: String(sport), share });
-            }
-          }
-        }
-      }
-
-      return rows;
-    }
-
-    function buildStackedCategoryChart(rawData) {
-      const rows = normalizeRows(rawData);
-      if (!rows.length) {
-        showError(
-          "Could not read country/sport rows from data.json. Check that the file is in the repository root and matches expected fields."
-        );
-        return;
-      }
-
-      const byCountry = new Map();
-
-      for (const row of rows) {
-        const cat = parseCategory(row.sport);
-        if (!cat) continue;
-
-        if (!byCountry.has(row.country)) {
-          byCountry.set(row.country, {
-            country: row.country,
-            cats: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
-            topSports: { 1: [], 2: [], 3: [], 4: [], 5: [] }
-          });
-        }
-
-        const entry = byCountry.get(row.country);
-        entry.cats[cat] += row.share;
-        if (row.share > 0) {
-          entry.topSports[cat].push({ sport: row.sport, share: row.share });
-        }
-      }
-
-      const processed = Array.from(byCountry.values()).map((d) => {
-        const total = Object.values(d.cats).reduce((sum, v) => sum + v, 0) || 1;
-        const pct = {};
-        for (let c = 1; c <= 5; c++) {
-          pct[c] = (d.cats[c] / total) * 100;
-          d.topSports[c].sort((a, b) => b.share - a.share);
-        }
-
-        // Negative = technical-leaning, Positive = physical-leaning
-        const leanScore =
-          (-1.0 * pct[1] - 0.5 * pct[2] + 0.5 * pct[4] + 1.0 * pct[5]) / 100;
-
-        return { ...d, pct, leanScore };
+      ["seasonFilter", "eraFilter", "metricMode", "topNFilter"].forEach(id => {
+        document.getElementById(id).addEventListener("change", renderAll);
       });
 
-      // Most technical-leaning at the top of the chart (Plotly draws horizontal bars bottom-to-top)
-      processed.sort((a, b) => b.leanScore - a.leanScore);
+      renderAll();
+    }
 
-      const countries = processed.map((d) => d.country);
+    function getFilteredRecords() {
+      const season = document.getElementById("seasonFilter").value;
+      const era = document.getElementById("eraFilter").value;
 
-      const traces = [1, 2, 3, 4, 5].map((cat) => {
-        const hoverText = processed.map((d) => {
-          const topList = d.topSports[cat]
-            .slice(0, 3)
-            .map((s) => `${s.sport} (${s.share.toFixed(1)}%)`)
+      return RAW.records.filter(r =>
+        (season === "All" || r.season === season) &&
+        (era === "All" || r.era === era)
+      );
+    }
+
+    function renderAll() {
+      const filtered = getFilteredRecords();
+      const topN = parseInt(document.getElementById("topNFilter").value, 10);
+      const metricMode = document.getElementById("metricMode").value;
+
+      // Aggregate per country (overall, per tier, and per sport within tier)
+      const countryAgg = {};
+      filtered.forEach(r => {
+        if (!countryAgg[r.country]) {
+          countryAgg[r.country] = {
+            country: r.country,
+            medals: 0,
+            weightedSum: 0,
+            byTier: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+            byTierSport: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} }
+          };
+        }
+        const c = countryAgg[r.country];
+        c.medals += r.medals;
+        c.weightedSum += r.medals * (weightMap[r.score] ?? 0);
+        c.byTier[r.score] = (c.byTier[r.score] || 0) + r.medals;
+        c.byTierSport[r.score][r.sport] = (c.byTierSport[r.score][r.sport] || 0) + r.medals;
+      });
+
+      const topCountries = Object.values(countryAgg)
+        .sort((a, b) => b.medals - a.medals)
+        .slice(0, topN)
+        .map(c => ({
+          ...c,
+          specIndex: c.medals > 0 ? +(c.weightedSum / c.medals * 100).toFixed(1) : 0
+        }))
+        .sort((a, b) => a.specIndex - b.specIndex); // technical (-100) at top -> physical (+100) at bottom
+
+      if (!topCountries.some(c => c.country === selectedCountry) && topCountries.length > 0) {
+        selectedCountry = topCountries[0].country;
+      }
+
+      document.getElementById("selectedCountryLabel").textContent = selectedCountry;
+      document.getElementById("countryTrendTitle").textContent = selectedCountry;
+      document.getElementById("countryTrendDesc").textContent = selectedCountry;
+
+      const xLabels = tiers.map(t => t.label);
+      const yLabels = topCountries.map(c => c.country).reverse(); // reverse so top of heatmap is lowest specIndex
+
+      const zMatrix = yLabels.map(country => {
+        const cObj = topCountries.find(c => c.country === country);
+        const countryTotal = cObj?.medals || 0;
+        return tiers.map(t => {
+          const m = cObj?.byTier[t.score] || 0;
+          if (metricMode === "share") {
+            return countryTotal > 0 ? +((m / countryTotal) * 100).toFixed(1) : 0;
+          }
+          return m;
+        });
+      });
+
+      const hoverText = yLabels.map(country =>
+        tiers.map(t => {
+          const cObj = topCountries.find(c => c.country === country);
+          const m = cObj?.byTier[t.score] || 0;
+          const countryTotal = cObj?.medals || 0;
+          const pct = countryTotal > 0 ? ((m / countryTotal) * 100).toFixed(1) : "0.0";
+          const sportBreakdown = Object.entries(cObj?.byTierSport[t.score] || {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([sp, cnt]) => `${sp}: ${cnt}`)
             .join("<br>");
 
           return (
-            `<b>${d.country}</b> — ${CATEGORY_LABELS[cat]}<br>` +
-            `Tier Share: <b>${d.pct[cat].toFixed(1)}%</b>` +
-            (topList ? `<br><br>Top sports in tier:<br>${topList}` : "")
+            `<b>${country}</b> — ${t.label}<br>` +
+            `Country Share: <b>${pct}%</b> (${m} / ${countryTotal} medals)` +
+            (sportBreakdown ? `<br><br>Top sports in tier:<br>${sportBreakdown}` : "")
           );
-        });
+        })
+      );
 
-        return {
-          name: CATEGORY_LABELS[cat],
-          type: "bar",
-          orientation: "h",
-          y: countries,
-          x: processed.map((d) => d.pct[cat]),
-          marker: { color: CATEGORY_COLORS[cat] },
-          hoverinfo: "text",
-          text: hoverText
-        };
+      Plotly.newPlot("heatmapChart", [{
+        type: "heatmap",
+        x: xLabels,
+        y: yLabels,
+        z: zMatrix,
+        text: hoverText,
+        hoverinfo: "text",
+        colorscale: "Blues",
+        colorbar: { title: metricMode === "share" ? "% of Country" : "Medals" }
+      }], {
+        margin: { l: 115, r: 20, t: 20, b: 90 },
+        xaxis: { tickangle: -20, tickfont: { size: 11 } },
+        yaxis: { tickfont: { size: 11 } }
+      }, { responsive: true });
+
+      document.getElementById("heatmapChart").on("plotly_click", ev => {
+        if (ev.points && ev.points[0]) {
+          selectedCountry = ev.points[0].y;
+          renderAll();
+        }
       });
 
-      const layout = {
-        title: {
-          text: "1. Country Sport Specialization by Tier (Technical → Physical)",
-          x: 0.01
+      // Visual 2: Diverging Specialization Bar Chart
+      const barCountries = [...topCountries].reverse();
+      Plotly.newPlot("specBarChart", [{
+        type: "bar",
+        orientation: "h",
+        y: barCountries.map(c => c.country),
+        x: barCountries.map(c => c.specIndex),
+        marker: {
+          color: barCountries.map(c => c.specIndex < 0 ? "#0d9488" : "#2563eb")
         },
-        barmode: "stack",
-        xaxis: {
-          title: "Share of Country Profile (%)",
-          range: [0, 100],
-          ticksuffix: "%"
-        },
-        yaxis: {
-          automargin: true
-        },
-        legend: {
-          orientation: "h",
-          y: -0.12,
-          x: 0.5,
-          xanchor: "center"
-        },
-        margin: { t: 60, r: 24, b: 90, l: 20 }
-      };
+        hovertemplate: "<b>%{y}</b><br>Specialization Index: %{x}<extra></extra>"
+      }], {
+        margin: { l: 115, r: 24, t: 16, b: 45 },
+        xaxis: { title: "← Technical (-100)   |   Physical (+100) →", zeroline: true, zerolinewidth: 2 }
+      }, { responsive: true });
 
-      Plotly.newPlot("specialization-stacked-bar", traces, layout, { responsive: true });
+      document.getElementById("specBarChart").on("plotly_click", ev => {
+        if (ev.points && ev.points[0]) {
+          selectedCountry = ev.points[0].y;
+          renderAll();
+        }
+      });
+
+      // Visual 3: Era breakdown for selected country
+      const eras = ["Early (1896-1948)", "Cold War (1952-1991)", "Modern (1992-2016)"];
+      const season = document.getElementById("seasonFilter").value;
+      const countrySeasonRecords = RAW.records.filter(
+        r => r.country === selectedCountry && (season === "All" || r.season === season)
+      );
+
+      const tierTraces = [1, 2, 3, 4, 5].map(tier => ({
+        name: `Tier ${tier}`,
+        type: "bar",
+        x: eras,
+        y: eras.map(e =>
+          countrySeasonRecords
+            .filter(r => r.era === e && r.score === tier)
+            .reduce((acc, r) => acc + r.medals, 0)
+        )
+      }));
+
+      Plotly.newPlot("eraTrendChart", tierTraces, {
+        barmode: "stack",
+        margin: { l: 50, r: 20, t: 16, b: 50 },
+        yaxis: { title: "Deduplicated Medals" },
+        legend: { orientation: "h", y: -0.2 }
+      }, { responsive: true });
     }
 
-    fetch(DATA_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status} while loading ${DATA_URL}`);
-        return res.json();
-      })
-      .then((data) => {
-        buildStackedCategoryChart(data);
-        // If you want your 2nd and 3rd charts in this same file too, paste their Plotly calls here
-      })
-      .catch((err) => {
-        showError(`Failed to load ${DATA_URL}: ${err.message}`);
-      });
+    init();
   </script>
 </body>
 </html>
