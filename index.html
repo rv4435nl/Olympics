@@ -13,6 +13,7 @@
       --muted: #475569;
       --border: #e2e8f0;
       --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
     }
     * { box-sizing: border-box; }
     body {
@@ -40,16 +41,22 @@
       display: flex;
       flex-wrap: wrap;
       gap: 14px;
-      align-items: center;
+      align-items: flex-end;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 20px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .control-group { display: flex; flex-direction: column; gap: 4px; }
-    label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    select {
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    select, input[type="text"] {
       padding: 7px 10px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
@@ -57,12 +64,96 @@
       font-size: 0.92rem;
       color: var(--text);
     }
+    input[type="text"] {
+      min-width: 190px;
+    }
+    .btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover {
+      background: #f1f5f9;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #1e40af;
+    }
     .selected-badge {
       margin-left: auto;
       font-size: 0.9rem;
       color: var(--muted);
+      padding-bottom: 4px;
     }
     .selected-badge strong { color: var(--accent); }
+
+    .country-picker-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+    }
+    .picker-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      min-height: 32px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .chip.focused {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .chip button {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .chip button:hover {
+      opacity: 0.75;
+    }
+    .empty-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-style: italic;
+    }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -121,12 +212,13 @@
       <div class="control-group">
         <label for="metricMode">Heatmap Cell Metric</label>
         <select id="metricMode">
+          <option value="diff" selected>% Pts vs. Tier Average</option>
           <option value="share">% of Country's Medals</option>
           <option value="count">Medal Count</option>
         </select>
       </div>
       <div class="control-group">
-        <label for="topNFilter">Top Countries Shown</label>
+        <label for="topNFilter">Top Countries Preset</label>
         <select id="topNFilter">
           <option value="15">Top 15</option>
           <option value="20" selected>Top 20</option>
@@ -134,15 +226,32 @@
         </select>
       </div>
       <div class="selected-badge">
-        Focused Country: <strong id="selectedCountryLabel">China</strong> (click a row or bar to switch)
+        Focused Country: <strong id="selectedCountryLabel">China</strong> (click a row, bar, or chip to focus)
       </div>
+    </div>
+
+    <div class="country-picker-panel">
+      <div class="picker-top">
+        <div class="control-group">
+          <label for="countrySearch">Filter Countries</label>
+          <input type="text" id="countrySearch" placeholder="Type to search country..." autocomplete="off" />
+        </div>
+        <div class="control-group">
+          <label for="countryDropdown">Add Country</label>
+          <select id="countryDropdown"></select>
+        </div>
+        <button type="button" id="addCountryBtn" class="btn btn-primary">Add</button>
+        <button type="button" id="resetTopNBtn" class="btn">Reset to Top N</button>
+        <button type="button" id="clearCountriesBtn" class="btn">Clear All</button>
+      </div>
+      <div id="selectedChips" class="chips-wrap"></div>
     </div>
 
     <div class="card">
       <h2>1. Country × Sport Tier Heatmap (Technical → Physical)</h2>
-      <p class="desc">
-        Columns group sports from Tier 1 (most technical) to Tier 5 (most physical). In <strong>% of Country's Medals</strong> mode, each country row adds up to 100% of that country's filtered medals.
-        Rows are ordered from more technical-leaning profiles (top) to more physical-leaning profiles (bottom).
+      <p class="desc" id="heatmapDesc">
+        Shows each country's tier share minus the fixed baseline average across all medal-winning countries in the selected Season &amp; Era.
+        Positive values (blue) mean above average for that tier; negative values (red) mean below average.
       </p>
       <div id="heatmapChart" style="height: 540px;"></div>
     </div>
@@ -173,6 +282,7 @@
         3 = Hybrid Technical + Physical (Gymnastics, Basketball, Judo, Football, etc.);
         4 = Power / Endurance + Form (Swimming, Wrestling, Boxing, Cycling, Canoeing, Alpine/Speed Skating, etc.);
         5 = Pure Physical Output (Athletics, Rowing, Weightlifting, Cross-Country Skiing, Triathlon).<br />
+        <strong>Baseline Average:</strong> Calculated as the mean tier share (%) across all countries with medals in the active Season and Era filter, staying fixed regardless of which countries are selected.<br />
         <strong>Real-World Application:</strong> National Olympic Committees with limited budgets often target precision, weight-class, or niche skill events where focused coaching pipelines can yield medals without matching the massive infrastructure of athletics or swimming.
       </p>
     </details>
@@ -189,16 +299,50 @@
     ];
 
     let RAW = null;
+    let allCountries = [];
+    let activeCountries = [];
+    let manualOverride = false;
     let selectedCountry = "China";
 
     async function init() {
       const res = await fetch("olympics_summary.json");
       RAW = await res.json();
 
-      ["seasonFilter", "eraFilter", "metricMode", "topNFilter"].forEach(id => {
-        document.getElementById(id).addEventListener("change", renderAll);
+      const countrySet = new Set(RAW.records.map(r => r.country));
+      allCountries = Array.from(countrySet).sort((a, b) => a.localeCompare(b));
+
+      ["seasonFilter", "eraFilter", "metricMode"].forEach(id => {
+        document.getElementById(id).addEventListener("change", () => {
+          if (!manualOverride) syncSelectionToTopN();
+          renderAll();
+        });
       });
 
+      document.getElementById("topNFilter").addEventListener("change", () => {
+        manualOverride = false;
+        syncSelectionToTopN();
+        renderAll();
+      });
+
+      document.getElementById("countrySearch").addEventListener("input", populateCountryDropdown);
+      document.getElementById("addCountryBtn").addEventListener("click", addSelectedDropdownCountry);
+      document.getElementById("countryDropdown").addEventListener("keydown", ev => {
+        if (ev.key === "Enter") addSelectedDropdownCountry();
+      });
+
+      document.getElementById("resetTopNBtn").addEventListener("click", () => {
+        manualOverride = false;
+        syncSelectionToTopN();
+        renderAll();
+      });
+
+      document.getElementById("clearCountriesBtn").addEventListener("click", () => {
+        manualOverride = true;
+        activeCountries = [];
+        renderAll();
+      });
+
+      syncSelectionToTopN();
       renderAll();
     }
 
@@ -212,16 +356,11 @@
       );
     }
 
-    function renderAll() {
-      const filtered = getFilteredRecords();
-      const topN = parseInt(document.getElementById("topNFilter").value, 10);
-      const metricMode = document.getElementById("metricMode").value;
-
-      // Aggregate per country (overall, per tier, and per sport within tier)
-      const countryAgg = {};
-      filtered.forEach(r => {
-        if (!countryAgg[r.country]) {
-          countryAgg[r.country] = {
+    function buildCountryAggregates(records) {
+      const agg = {};
+      records.forEach(r => {
+        if (!agg[r.country]) {
+          agg[r.country] = {
             country: r.country,
             medals: 0,
             weightedSum: 0,
@@ -229,51 +368,204 @@
             byTierSport: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} }
           };
         }
-        const c = countryAgg[r.country];
+        const c = agg[r.country];
         c.medals += r.medals;
         c.weightedSum += r.medals * (weightMap[r.score] ?? 0);
         c.byTier[r.score] = (c.byTier[r.score] || 0) + r.medals;
         c.byTierSport[r.score][r.sport] = (c.byTierSport[r.score][r.sport] || 0) + r.medals;
       });
 
-      const topCountries = Object.values(countryAgg)
+      Object.values(agg).forEach(c => {
+        c.specIndex = c.medals > 0 ? +(c.weightedSum / c.medals * 100).toFixed(1) : 0;
+        c.tierShare = {};
+        [1, 2, 3, 4, 5].forEach(t => {
+          c.tierShare[t] = c.medals > 0 ? (c.byTier[t] / c.medals) * 100 : 0;
+        });
+      });
+
+      return agg;
+    }
+
+    function computeFixedTierAverages(allFilteredAgg) {
+      // Fixed baseline across all countries that have medals in the active Season & Era
+      const qualifying = Object.values(allFilteredAgg).filter(c => c.medals > 0);
+      const avgs = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+      if (!qualifying.length) return avgs;
+
+      [1, 2, 3, 4, 5].forEach(t => {
+        const sumShare = qualifying.reduce((acc, c) => acc + c.tierShare[t], 0);
+        avgs[t] = sumShare / qualifying.length;
+      });
+      return avgs;
+    }
+
+    function syncSelectionToTopN() {
+      const filtered = getFilteredRecords();
+      const agg = buildCountryAggregates(filtered);
+      const topN = parseInt(document.getElementById("topNFilter").value, 10);
+
+      activeCountries = Object.values(agg)
         .sort((a, b) => b.medals - a.medals)
         .slice(0, topN)
-        .map(c => ({
-          ...c,
-          specIndex: c.medals > 0 ? +(c.weightedSum / c.medals * 100).toFixed(1) : 0
-        }))
-        .sort((a, b) => a.specIndex - b.specIndex); // technical (-100) at top -> physical (+100) at bottom
+        .map(c => c.country);
+    }
 
-      if (!topCountries.some(c => c.country === selectedCountry) && topCountries.length > 0) {
-        selectedCountry = topCountries[0].country;
+    function populateCountryDropdown() {
+      const query = document.getElementById("countrySearch").value.trim().toLowerCase();
+      const dropdown = document.getElementById("countryDropdown");
+      const activeSet = new Set(activeCountries);
+
+      const candidates = allCountries.filter(name =>
+        !activeSet.has(name) && name.toLowerCase().includes(query)
+      );
+
+      dropdown.innerHTML = "";
+      if (!candidates.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No matching countries to add";
+        dropdown.appendChild(opt);
+        return;
       }
 
-      document.getElementById("selectedCountryLabel").textContent = selectedCountry;
-      document.getElementById("countryTrendTitle").textContent = selectedCountry;
-      document.getElementById("countryTrendDesc").textContent = selectedCountry;
+      candidates.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        dropdown.appendChild(opt);
+      });
+    }
+
+    function addSelectedDropdownCountry() {
+      const dropdown = document.getElementById("countryDropdown");
+      const chosen = dropdown.value;
+      if (!chosen) return;
+
+      if (!activeCountries.includes(chosen)) {
+        manualOverride = true;
+        activeCountries.push(chosen);
+        selectedCountry = chosen;
+        renderAll();
+      }
+    }
+
+    function removeCountry(name) {
+      manualOverride = true;
+      activeCountries = activeCountries.filter(c => c !== name);
+      if (selectedCountry === name) {
+        selectedCountry = activeCountries[0] || "";
+      }
+      renderAll();
+    }
+
+    function renderChips(displayList) {
+      const container = document.getElementById("selectedChips");
+      container.innerHTML = "";
+
+      if (!displayList.length) {
+        const span = document.createElement("span");
+        span.className = "empty-note";
+        span.textContent = "No countries selected. Use the dropdown above to add countries or click 'Reset to Top N'.";
+        container.appendChild(span);
+        return;
+      }
+
+      displayList.forEach(country => {
+        const chip = document.createElement("span");
+        chip.className = "chip" + (country === selectedCountry ? " focused" : "");
+        chip.style.cursor = "pointer";
+        chip.title = "Click to focus this country in Chart 3";
+        chip.addEventListener("click", () => {
+          selectedCountry = country;
+          renderAll();
+        });
+
+        const label = document.createElement("span");
+        label.textContent = country;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.setAttribute("aria-label", `Remove ${country}`);
+        removeBtn.textContent = "×";
+        removeBtn.title = `Remove ${country}`;
+        removeBtn.addEventListener("click", ev => {
+          ev.stopPropagation();
+          removeCountry(country);
+        });
+
+        chip.appendChild(label);
+        chip.appendChild(removeBtn);
+        container.appendChild(chip);
+      });
+    }
+
+    function renderAll() {
+      const filtered = getFilteredRecords();
+      const allAgg = buildCountryAggregates(filtered);
+      const fixedTierAverages = computeFixedTierAverages(allAgg);
+      const metricMode = document.getElementById("metricMode").value;
+
+      // Ensure every selected country has an entry even if 0 medals in current filter
+      const selectedRows = activeCountries.map(country => {
+        if (allAgg[country]) return allAgg[country];
+        return {
+          country,
+          medals: 0,
+          weightedSum: 0,
+          specIndex: 0,
+          byTier: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+          tierShare: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+          byTierSport: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} }
+        };
+      });
+
+      // Order from technical (-100) at top to physical (+100) at bottom
+      const orderedCountries = [...selectedRows].sort((a, b) => a.specIndex - b.specIndex);
+
+      if (orderedCountries.length > 0 && !orderedCountries.some(c => c.country === selectedCountry)) {
+        selectedCountry = orderedCountries[0].country;
+      }
+
+      const focusDisplay = selectedCountry || "None";
+      document.getElementById("selectedCountryLabel").textContent = focusDisplay;
+      document.getElementById("countryTrendTitle").textContent = focusDisplay;
+      document.getElementById("countryTrendDesc").textContent = focusDisplay;
+
+      populateCountryDropdown();
+      renderChips(orderedCountries.map(c => c.country));
+
+      const dynamicHeight = Math.max(400, orderedCountries.length * 28 + 140);
+      document.getElementById("heatmapChart").style.height = `${dynamicHeight}px`;
+      document.getElementById("specBarChart").style.height = `${Math.max(380, orderedCountries.length * 24 + 90)}px`;
 
       const xLabels = tiers.map(t => t.label);
-      const yLabels = topCountries.map(c => c.country).reverse(); // reverse so top of heatmap is lowest specIndex
+      const yLabels = orderedCountries.map(c => c.country).reverse(); // top of heatmap = lowest specIndex
 
       const zMatrix = yLabels.map(country => {
-        const cObj = topCountries.find(c => c.country === country);
-        const countryTotal = cObj?.medals || 0;
+        const cObj = orderedCountries.find(c => c.country === country);
         return tiers.map(t => {
-          const m = cObj?.byTier[t.score] || 0;
-          if (metricMode === "share") {
-            return countryTotal > 0 ? +((m / countryTotal) * 100).toFixed(1) : 0;
+          const share = cObj?.tierShare[t.score] ?? 0;
+          const avg = fixedTierAverages[t.score] ?? 0;
+          if (metricMode === "diff") {
+            return +(share - avg).toFixed(1);
           }
-          return m;
+          if (metricMode === "share") {
+            return +share.toFixed(1);
+          }
+          return cObj?.byTier[t.score] ?? 0;
         });
       });
 
       const hoverText = yLabels.map(country =>
         tiers.map(t => {
-          const cObj = topCountries.find(c => c.country === country);
-          const m = cObj?.byTier[t.score] || 0;
-          const countryTotal = cObj?.medals || 0;
-          const pct = countryTotal > 0 ? ((m / countryTotal) * 100).toFixed(1) : "0.0";
+          const cObj = orderedCountries.find(c => c.country === country);
+          const m = cObj?.byTier[t.score] ?? 0;
+          const total = cObj?.medals ?? 0;
+          const share = cObj?.tierShare[t.score] ?? 0;
+          const avg = fixedTierAverages[t.score] ?? 0;
+          const diff = share - avg;
+          const sign = diff > 0 ? "+" : "";
+
           const sportBreakdown = Object.entries(cObj?.byTierSport[t.score] || {})
             .sort((a, b) => b[1] - a[1])
             .slice(0, 4)
@@ -282,27 +574,56 @@
 
           return (
             `<b>${country}</b> — ${t.label}<br>` +
-            `Country Share: <b>${pct}%</b> (${m} / ${countryTotal} medals)` +
+            `Country Tier Share: <b>${share.toFixed(1)}%</b> (${m} / ${total} medals)<br>` +
+            `Fixed Tier Avg: <b>${avg.toFixed(1)}%</b> (<b>${sign}${diff.toFixed(1)} pts</b>)` +
             (sportBreakdown ? `<br><br>Top sports in tier:<br>${sportBreakdown}` : "")
           );
         })
       );
 
-      Plotly.newPlot("heatmapChart", [{
-        type: "heatmap",
-        x: xLabels,
-        y: yLabels,
-        z: zMatrix,
-        text: hoverText,
-        hoverinfo: "text",
-        colorscale: "Blues",
-        colorbar: { title: metricMode === "share" ? "% of Country" : "Medals" }
-      }], {
-        margin: { l: 115, r: 20, t: 20, b: 90 },
+      let heatmapTrace;
+      let heatmapLayout;
+
+      if (metricMode === "diff") {
+        const flatVals = zMatrix.flat().map(v => Math.abs(v));
+        const maxAbs = Math.max(10, Math.ceil(Math.max(0, ...flatVals) / 5) * 5);
+
+        heatmapTrace = {
+          type: "heatmap",
+          x: xLabels,
+          y: yLabels,
+          z: zMatrix,
+          text: hoverText,
+          hoverinfo: "text",
+          colorscale: "RdBu",
+          reversescale: true, // negative (below avg) = red, 0 = white, positive (above avg) = blue
+          zmid: 0,
+          zmin: -maxAbs,
+          zmax: maxAbs,
+          colorbar: { title: "% Pts vs. Avg", ticksuffix: " pts" }
+        };
+      } else {
+        heatmapTrace = {
+          type: "heatmap",
+          x: xLabels,
+          y: yLabels,
+          z: zMatrix,
+          text: hoverText,
+          hoverinfo: "text",
+          colorscale: "Blues",
+          colorbar: { title: metricMode === "share" ? "% Share" : "Medals" }
+        };
+      }
+
+      heatmapLayout = {
+        margin: { l: 120, r: 24, t: 20, b: 90 },
         xaxis: { tickangle: -20, tickfont: { size: 11 } },
         yaxis: { tickfont: { size: 11 } }
-      }, { responsive: true });
+      };
 
+      Plotly.newPlot("heatmapChart", [heatmapTrace], heatmapLayout, { responsive: true });
+
+      document.getElementById("heatmapChart").removeAllListeners?.("plotly_click");
       document.getElementById("heatmapChart").on("plotly_click", ev => {
         if (ev.points && ev.points[0]) {
           selectedCountry = ev.points[0].y;
@@ -311,7 +632,7 @@
       });
 
       // Visual 2: Diverging Specialization Bar Chart
-      const barCountries = [...topCountries].reverse();
+      const barCountries = [...orderedCountries].reverse();
       Plotly.newPlot("specBarChart", [{
         type: "bar",
         orientation: "h",
@@ -322,10 +643,11 @@
         },
         hovertemplate: "<b>%{y}</b><br>Specialization Index: %{x}<extra></extra>"
       }], {
-        margin: { l: 115, r: 24, t: 16, b: 45 },
+        margin: { l: 120, r: 24, t: 16, b: 45 },
         xaxis: { title: "← Technical (-100)   |   Physical (+100) →", zeroline: true, zerolinewidth: 2 }
       }, { responsive: true });
 
+      document.getElementById("specBarChart").removeAllListeners?.("plotly_click");
       document.getElementById("specBarChart").on("plotly_click", ev => {
         if (ev.points && ev.points[0]) {
           selectedCountry = ev.points[0].y;
@@ -333,12 +655,12 @@
         }
       });
 
-      // Visual 3: Era breakdown for selected country
+      // Visual 3: Era breakdown for focused country
       const eras = ["Early (1896-1948)", "Cold War (1952-1991)", "Modern (1992-2016)"];
       const season = document.getElementById("seasonFilter").value;
-      const countrySeasonRecords = RAW.records.filter(
-        r => r.country === selectedCountry && (season === "All" || r.season === season)
-      );
+      const countrySeasonRecords = selectedCountry
+        ? RAW.records.filter(r => r.country === selectedCountry && (season === "All" || r.season === season))
+        : [];
 
       const tierTraces = [1, 2, 3, 4, 5].map(tier => ({
         name: `Tier ${tier}`,
